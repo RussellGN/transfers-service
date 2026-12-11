@@ -1,50 +1,131 @@
-# Transfers service
+# Transfers Service
 
-Transfer Desk is a single-page dashboard for managing customer USD transfers. It uses
-the FastAPI service and PostgreSQL, with a React frontend served by Nginx in Docker.
+A simple remittance service.
 
-## Run with Docker Compose
+## Overview
 
-Create `.env` from `.env.example` if it does not already exist, then start the stack.
+An employee-facing application for creating, viewing, filtering and cancelling customer transfers.
 
-```sh
-docker compose up --build
+## Technology Stack
+
+- Database: PostgreSQL, raw SQL
+- Backend: Python, uv, FastAPI, Pydantic, Psycopg
+- Frontend: React, TypeScript, Vite, pnpm, Tailwind CSS, TanStack Query, Lucide React
+- Testing: pytest, HTTPX
+- Infrastructure: Docker Compose, GitHub Actions
+
+## Getting Started
+
+Prerequisites:
+
+- Docker
+- Docker Compose
+
+Create the environment configuration:
+
+```bash
+cp .env.example .env
 ```
 
-Open the dashboard at [localhost:8080](http://localhost:8080). The dashboard
-sends requests to `/api` on the same origin, and Nginx forwards them to FastAPI.
-FastAPI also exposes its [API documentation](http://localhost:8000/docs) directly.
-PostgreSQL loads the schema and demo records when it initializes a new volume.
+Start the application:
 
-## Develop the frontend locally
-
-With the API running on port 8000, use Node.js 24 and pnpm 10.
-
-```sh
-cd frontend
-pnpm install --frozen-lockfile
-pnpm dev
+```bash
+docker compose up --build -d
 ```
 
-Open [localhost:5173](http://localhost:5173). Vite forwards `/api` to the
-local API. To change the upstream, copy `frontend/.env.example` to
-`frontend/.env.local` and set `API_PROXY_TARGET`. `VITE_API_BASE_URL` controls
-the base URL baked into a local build and defaults to `/api`.
+The database schema and sample data are loaded automatically on first initialization.
 
-## Verify the frontend
+API documentation is available at http://localhost:8000/docs.
 
-Run these commands inside `frontend/`.
+Stop the application:
 
-```sh
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm build
+```bash
+docker compose down
 ```
 
-With the Compose stack running, check the same-origin API via
-`curl --fail http://localhost:8080/api/health`. In the dashboard, select a
-customer, filter their transfers, and create a transfer for one of their
-recipients. An amount of `100.50` should preview a fee of `3.02` and a total of
-`103.52`. Open the resulting pending transfer, confirm its cancellation, and
-check that it appears under the Cancelled filter.
+Reset the database to its original seeded state:
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+## API
+
+| Method | Endpoint                     | Description                                            |
+| ------ | ---------------------------- | ------------------------------------------------------ |
+| GET    | `/health`                    | Check service and database availability                |
+| POST   | `/transfers`                 | Create a transfer                                      |
+| GET    | `/transfers/{id}`            | Retrieve a transfer                                    |
+| PATCH  | `/transfers/{id}/cancel`     | Cancel a pending transfer                              |
+| GET    | `/customers`                 | List customers                                         |
+| GET    | `/customers/{id}/recipients` | List customer recipients                               |
+| GET    | `/customers/{id}/transfers`  | List customer transfers with optional status filtering |
+
+## Database
+
+The `db/` directory contains:
+
+- `schema.sql` — database schema, constraints and indexes.
+- `seed.sql` — sample customers, recipients and transfers.
+- `queries.sql` — demonstration queries.
+
+Run the demonstration queries against the running database:
+
+```bash
+docker compose exec -T db psql -U postgres -d transfers < db/queries.sql
+```
+
+## Testing
+
+With the database service running, initialize the dedicated test database once:
+
+```bash
+docker compose exec db createdb -U postgres transfers_test
+docker compose exec -T db psql -U postgres -d transfers_test < db/schema.sql
+docker compose exec -T db psql -U postgres -d transfers_test < db/seed.sql
+```
+
+Install dependencies and run the tests:
+
+```bash
+uv sync --locked
+uv run python -m pytest -q
+```
+
+Integration tests use a separate database and roll back changes after each test. GitHub Actions runs the automated test suite on every push.
+
+## Assumptions
+
+- The service operates within an existing employee-facing system where employees facilitate transfers on behalf of customers.
+- Authentication, authorization and customer and recipient onboarding are not in scope.
+- All monetary values are denominated in USD.
+- Monetary values are rounded to two decimal places using habelf-up rounding.
+- Monthly transfer summaries include all transfer statuses.
+- The application manages transfer records rather than executing actual movement of funds.
+
+## Engineering Focus
+
+The primary focus is backend engineering, particularly correctness, data integrity, testability and simplicity.
+
+Development follows a test-driven approach, with incremental implementation and Git commits.
+
+Key decisions include:
+
+- Raw SQL for explicit and transparent database operations.
+- Database-level constraints to enforce business rules.
+- Decimal arithmetic to preserve monetary precision.
+- Atomic transfer cancellation to prevent race conditions.
+- Isolated integration tests against PostgreSQL.
+- A lightweight frontend demonstrating end-to-end API integration.
+
+## Future Improvements
+
+- Idempotent transfer creation.
+- Database connection pooling.
+- ORM adoption.
+- Versioned database migrations.
+- Audit logging and observability.
+- Pagination for larger datasets.
+- Additional concurrency and end-to-end tests.
+- Fleshing out the service and its web client.
