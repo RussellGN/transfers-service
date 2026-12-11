@@ -4,8 +4,10 @@ from fastapi.responses import JSONResponse
 from psycopg import OperationalError
 
 from app.database import get_connection
+from app.transfers import router as transfers_router
 
 app = FastAPI(title="Transfers Service")
+app.include_router(transfers_router)
 
 
 @app.exception_handler(RequestValidationError)
