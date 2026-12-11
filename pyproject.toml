@@ -1,7 +1,7 @@
 [project]
 name = "transfers-service"
 version = "0.1.0"
-description = "Add your description here"
+description = "A simple remittance service."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = []

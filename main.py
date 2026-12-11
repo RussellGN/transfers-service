@@ -1,5 +1,5 @@
 def main():
-    print("Hello from transfers-service!")
+    pass
 
 
 if __name__ == "__main__":
