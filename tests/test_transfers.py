@@ -173,3 +173,43 @@ def test_get_transfer_invalid_identifier(transfer_id):
 
     assert response.status_code == 400
     assert response.json()["detail"]
+
+
+@pytest.mark.parametrize("transfer_id", [2, 3, 7])
+def test_cancel_pending_transfer(transfer_id):
+    response = client.patch(f"/transfers/{transfer_id}/cancel")
+
+    assert response.status_code == 200
+    assert response.json()["id"] == transfer_id
+    assert response.json()["status"] == "CANCELLED"
+
+
+@pytest.mark.parametrize("transfer_id", [1, 4, 10])
+def test_cancel_non_pending_transfer(transfer_id):
+    response = client.patch(f"/transfers/{transfer_id}/cancel")
+
+    assert response.status_code == 409
+    assert response.json()["detail"]
+
+
+def test_cancel_already_cancelled_transfer():
+    response = client.patch("/transfers/2/cancel")
+    assert response.status_code == 200
+
+    response = client.patch("/transfers/2/cancel")
+    assert response.status_code == 409
+
+
+def test_cancel_transfer_not_found():
+    response = client.patch("/transfers/999999/cancel")
+
+    assert response.status_code == 404
+    assert response.json()["detail"]
+
+
+@pytest.mark.parametrize("transfer_id", ["abc", "1.5", "0", "-1"])
+def test_cancel_transfer_invalid_identifier(transfer_id):
+    response = client.patch(f"/transfers/{transfer_id}/cancel")
+
+    assert response.status_code == 400
+    assert response.json()["detail"]
