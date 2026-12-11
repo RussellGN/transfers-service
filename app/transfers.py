@@ -1,4 +1,6 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Path
 
 from app.database import DbConnection
 from app.fees import calculate_fee
@@ -42,3 +44,16 @@ def create_transfer(payload: TransferCreate, db: DbConnection):
         """,
         (payload.customer_id, payload.recipient_id, payload.amount, fee, total),
     ).fetchone()
+
+
+@router.get("/{id}", response_model=TransferResponse)
+def get_transfer(id: Annotated[int, Path(gt=0)], db: DbConnection):
+    transfer = db.execute(
+        "SELECT * FROM transfers WHERE id = %s",
+        (id,),
+    ).fetchone()
+
+    if transfer is None:
+        raise HTTPException(status_code=404, detail="Transfer not found")
+
+    return transfer
