@@ -45,3 +45,14 @@ class TransferResponse(BaseModel):
 class CustomerResponse(BaseModel):
     id: int
     name: str
+
+
+class RecipientResponse(BaseModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+    )
+
+    id: int
+    customer_id: int
+    name: str
