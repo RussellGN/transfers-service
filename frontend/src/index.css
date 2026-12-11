@@ -1,1 +1,31 @@
 @import "tailwindcss";
+
+@theme {
+  --color-ink: #022731;
+  --color-accent: #1f7d35;
+  --color-bright: #17cf17;
+  --color-mint: #eaf8ea;
+  --color-line: #dce6e1;
+  --color-canvas: #fdfcfa;
+  --color-muted: #496068;
+}
+
+@layer base {
+  body {
+    @apply min-w-0 bg-canvas text-ink antialiased;
+  }
+
+  button:not(:disabled), select:not(:disabled) {
+    @apply cursor-pointer;
+  }
+
+  button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@layer components {
+  .field {
+    @apply h-10 w-full rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink disabled:bg-slate-50 disabled:text-muted;
+  }
+}

@@ -1,3 +1,88 @@
+import { useQuery } from '@tanstack/react-query'
+import { ArrowLeftRight, ChevronDown, Users } from 'lucide-react'
+import { useState } from 'react'
+import { api } from './api'
+import { customersQuery } from './queries'
+
+function ApiStatus() {
+  const health = useQuery({
+    queryKey: ['health'],
+    queryFn: ({ signal }) => api.health(signal),
+    retry: false,
+    refetchInterval: 15_000,
+  })
+  const online = health.isSuccess && health.data.status === 'ok'
+
+  return (
+    <button
+      type="button"
+      className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/20 px-3 py-1.5 text-xs font-medium hover:bg-white/10"
+      onClick={() => void health.refetch()}
+      aria-label={`${health.isPending ? 'Checking API' : online ? 'API online' : 'API unavailable'}. Check again`}
+    >
+      <span className={`size-2 rounded-full ${health.isPending ? 'bg-amber-300' : online ? 'bg-bright' : 'bg-red-400'}`} />
+      <span role="status">{health.isPending ? 'Checking API' : online ? 'API online' : 'API unavailable'}</span>
+    </button>
+  )
+}
+
 export default function App() {
-  return <h1 className="text-2xl font-semibold">Transfers</h1>
+  const customers = useQuery(customersQuery)
+  const [customerId, setCustomerId] = useState(0)
+  const customer = customers.data?.find(({ id }) => id === customerId) ?? customers.data?.[0]
+
+  return (
+    <>
+      <header className="border-b-4 border-bright bg-ink text-white">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
+          <div className="flex items-center gap-3 text-lg font-semibold tracking-tight">
+            <span className="grid size-9 place-items-center rounded-lg bg-bright text-ink">
+              <ArrowLeftRight size={20} aria-hidden="true" />
+            </span>
+            Transfer Desk
+          </div>
+          <ApiStatus />
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-11">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Transfers</h1>
+            <p className="mt-2 text-sm text-muted">View and manage customer transfers.</p>
+          </div>
+        </div>
+
+        <section aria-labelledby="history-heading" className="overflow-hidden rounded-xl border border-line bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-5 sm:px-6">
+            <h2 id="history-heading" className="text-lg font-semibold">Transfer history</h2>
+            <label className="grid w-full gap-1.5 text-xs font-semibold text-muted sm:w-64">
+              Customer
+              <span className="relative">
+                <Users size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2" />
+                <select
+                  className="field appearance-none pr-9 pl-9"
+                  value={customer?.id ?? ''}
+                  onChange={(event) => setCustomerId(Number(event.target.value))}
+                  disabled={!customers.data?.length}
+                >
+                  {!customers.data?.length && (
+                    <option value="">{customers.isPending ? 'Loading customers…' : 'No customers available'}</option>
+                  )}
+                  {customers.data?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                </select>
+                <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+              </span>
+            </label>
+          </div>
+          {customers.isError && (
+            <div role="alert" className="p-6 text-sm text-red-800">
+              Could not load customers. {customers.error.message}{' '}
+              <button type="button" className="font-semibold underline" onClick={() => void customers.refetch()}>Retry</button>
+            </div>
+          )}
+        </section>
+      </main>
+    </>
+  )
 }
