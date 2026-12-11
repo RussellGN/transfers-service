@@ -28,6 +28,12 @@ export default function Modal({ title, children, onDismiss, busy = false }: Prop
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          if (!busy && !event.repeat) onDismiss()
+        }
+      }}
       onCancel={(event) => {
         event.preventDefault()
         if (!busy) onDismiss()
