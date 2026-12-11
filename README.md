@@ -21,7 +21,7 @@ Prerequisites:
 - Docker
 - Docker Compose
 
-Create the environment configuration:
+If `.env` does not exist, create it from the example:
 
 ```bash
 cp .env.example .env
@@ -35,7 +35,8 @@ docker compose up --build -d
 
 The database schema and sample data are loaded automatically on first initialization.
 
-API documentation is available at http://localhost:8000/docs.
+- Dashboard: [localhost:8080](http://localhost:8080)
+- API documentation: [localhost:8000/docs](http://localhost:8000/docs)
 
 Stop the application:
 
@@ -43,7 +44,7 @@ Stop the application:
 docker compose down
 ```
 
-Reset the database to its original seeded state:
+Reset the database to its original seeded state. This deletes all data in the Compose database volume.
 
 ```bash
 docker compose down -v
@@ -100,7 +101,7 @@ Integration tests use a separate database and roll back changes after each test.
 - The service operates within an existing employee-facing system where employees facilitate transfers on behalf of customers.
 - Authentication, authorization and customer and recipient onboarding are not in scope.
 - All monetary values are denominated in USD.
-- Monetary values are rounded to two decimal places using habelf-up rounding.
+- Transfer fees are rounded to two decimal places using half-up rounding.
 - Monthly transfer summaries include all transfer statuses.
 - The application manages transfer records rather than executing actual movement of funds.
 
