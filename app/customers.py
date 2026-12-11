@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Path
 
 from app.database import DbConnection
-from app.schemas import TransferResponse, TransferStatus
+from app.schemas import TransferResponse, TransferStatus, CustomerResponse
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
@@ -39,4 +39,11 @@ def list_customer_transfers(
         ORDER BY created_at DESC, id DESC
         """,
         (id,),
+    ).fetchall()
+
+
+@router.get("", response_model=list[CustomerResponse])
+def list_customers(db: DbConnection):
+    return db.execute(
+        "SELECT id, name FROM customers ORDER BY name ASC, id ASC"
     ).fetchall()

@@ -40,3 +40,8 @@ class TransferResponse(BaseModel):
     total: Decimal
     status: TransferStatus
     created_at: datetime
+
+
+class CustomerResponse(BaseModel):
+    id: int
+    name: str
