@@ -141,3 +141,35 @@ def test_create_transfer_missing_body():
 
     assert response.status_code == 400
     assert response.json()["detail"]
+
+
+def test_get_transfer():
+    response = client.get("/transfers/1")
+
+    assert response.status_code == 200
+
+    transfer = response.json()
+
+    assert transfer["id"] == 1
+    assert transfer["customerId"] == 1
+    assert transfer["recipientId"] == 1
+    assert transfer["amount"] == "100.00"
+    assert transfer["fee"] == "3.00"
+    assert transfer["total"] == "103.00"
+    assert transfer["status"] == "PAID"
+    assert "createdAt" in transfer
+
+
+def test_get_transfer_not_found():
+    response = client.get("/transfers/999999")
+
+    assert response.status_code == 404
+    assert response.json()["detail"]
+
+
+@pytest.mark.parametrize("transfer_id", ["abc", "1.5", "0", "-1"])
+def test_get_transfer_invalid_identifier(transfer_id):
+    response = client.get(f"/transfers/{transfer_id}")
+
+    assert response.status_code == 400
+    assert response.json()["detail"]
