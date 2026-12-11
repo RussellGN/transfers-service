@@ -1,0 +1,23 @@
+from decimal import Decimal
+import pytest
+from app.fees import calculate_fee
+
+
+@pytest.mark.parametrize(
+    "amount, expected_fee",
+    [
+        ("10.00", "2.00"),
+        ("50.00", "2.00"),
+        ("66.67", "2.00"),
+        ("100.00", "3.00"),
+        ("1000.00", "30.00"),
+        # Additional boundary and rounding cases
+        ("66.66", "2.00"),
+        ("66.84", "2.01"),
+        ("100.10", "3.00"),
+        ("100.50", "3.02"),
+        ("120.50", "3.62"),
+    ],
+)
+def test_calculate_fee(amount, expected_fee):
+    assert calculate_fee(Decimal(amount)) == Decimal(expected_fee)
