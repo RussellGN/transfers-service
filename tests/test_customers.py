@@ -74,3 +74,15 @@ def test_list_customer_transfers_invalid_identifier(customer_id):
 
     assert response.status_code == 400
     assert response.json()["detail"]
+
+
+def test_list_customers():
+    response = client.get("/customers")
+
+    assert response.status_code == 200
+
+    customers = response.json()
+
+    assert len(customers) == 10
+    assert all(c["id"] > 0 for c in customers)
+    assert all(c["name"] for c in customers)
