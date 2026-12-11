@@ -57,3 +57,32 @@ def get_transfer(id: Annotated[int, Path(gt=0)], db: DbConnection):
         raise HTTPException(status_code=404, detail="Transfer not found")
 
     return transfer
+
+
+@router.patch("/{id}/cancel", response_model=TransferResponse)
+def cancel_transfer(id: Annotated[int, Path(gt=0)], db: DbConnection):
+    transfer = db.execute(
+        """
+        UPDATE transfers
+        SET status = 'CANCELLED'
+        WHERE id = %s AND status = 'PENDING'
+        RETURNING *
+        """,
+        (id,),
+    ).fetchone()
+
+    if transfer is not None:
+        return transfer
+
+    existing = db.execute(
+        "SELECT id FROM transfers WHERE id = %s",
+        (id,),
+    ).fetchone()
+
+    if existing is None:
+        raise HTTPException(status_code=404, detail="Transfer not found")
+
+    raise HTTPException(
+        status_code=409,
+        detail="Only pending transfers can be cancelled",
+    )
