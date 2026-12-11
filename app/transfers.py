@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path
 
+from app.customers import require_customer
 from app.database import DbConnection
 from app.fees import calculate_fee
 from app.schemas import TransferCreate, TransferResponse
@@ -11,13 +12,7 @@ router = APIRouter(prefix="/transfers", tags=["Transfers"])
 
 @router.post("", status_code=201, response_model=TransferResponse)
 def create_transfer(payload: TransferCreate, db: DbConnection):
-    customer = db.execute(
-        "SELECT id FROM customers WHERE id = %s",
-        (payload.customer_id,),
-    ).fetchone()
-
-    if customer is None:
-        raise HTTPException(status_code=400, detail="Customer not found")
+    require_customer(db, payload.customer_id, status_code=400)
 
     recipient = db.execute(
         """

@@ -13,19 +13,25 @@ from app.schemas import (
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
 
+def require_customer(
+    db: DbConnection, customer_id: int, *, status_code: int = 404
+) -> None:
+    customer = db.execute(
+        "SELECT id FROM customers WHERE id = %s",
+        (customer_id,),
+    ).fetchone()
+
+    if customer is None:
+        raise HTTPException(status_code=status_code, detail="Customer not found")
+
+
 @router.get("/{id}/transfers", response_model=list[TransferResponse])
 def list_customer_transfers(
     id: Annotated[int, Path(gt=0)],
     db: DbConnection,
     status: TransferStatus | None = None,
 ):
-    customer = db.execute(
-        "SELECT id FROM customers WHERE id = %s",
-        (id,),
-    ).fetchone()
-
-    if customer is None:
-        raise HTTPException(status_code=404, detail="Customer not found")
+    require_customer(db, id)
 
     if status is not None:
         return db.execute(
@@ -59,13 +65,7 @@ def list_customer_recipients(
     id: Annotated[int, Path(gt=0)],
     db: DbConnection,
 ):
-    customer = db.execute(
-        "SELECT id FROM customers WHERE id = %s",
-        (id,),
-    ).fetchone()
-
-    if customer is None:
-        raise HTTPException(status_code=404, detail="Customer not found")
+    require_customer(db, id)
 
     return db.execute(
         """
