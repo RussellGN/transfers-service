@@ -1,0 +1,51 @@
+name: CI
+
+on: [push]
+
+jobs:
+    test:
+        runs-on: ubuntu-latest
+
+        services:
+            postgres:
+                image: postgres:17
+                env:
+                    POSTGRES_DB: transfers
+                    POSTGRES_USER: postgres
+                    POSTGRES_PASSWORD: postgres
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres -d transfers"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 5
+
+        env:
+            DB_HOST: localhost
+            DB_PORT: 5432
+            DB_NAME: transfers
+            DB_USER: postgres
+            DB_PASSWORD: postgres
+
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: astral-sh/setup-uv@v6
+
+            - name: Install dependencies
+              run: uv sync --locked
+
+            - name: Initialize databases
+              env:
+                  PGPASSWORD: postgres
+              run: |
+                  createdb -h localhost -U postgres transfers_test
+
+                  for db in transfers transfers_test; do
+                      psql -h localhost -U postgres -d "$db" -v ON_ERROR_STOP=1 -f db/schema.sql
+                      psql -h localhost -U postgres -d "$db" -v ON_ERROR_STOP=1 -f db/seed.sql
+                  done
+
+            - name: Run tests
+              run: uv run python -m pytest -q --tb=short
