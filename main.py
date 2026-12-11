@@ -5,9 +5,11 @@ from psycopg import OperationalError
 
 from app.database import get_connection
 from app.transfers import router as transfers_router
+from app.customers import router as customers_router
 
 app = FastAPI(title="Transfers Service")
 app.include_router(transfers_router)
+app.include_router(customers_router)
 
 
 @app.exception_handler(RequestValidationError)
