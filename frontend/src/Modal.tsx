@@ -11,6 +11,7 @@ type Props = {
 
 export default function Modal({ title, children, onDismiss, busy = false }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const titleId = useId()
 
   useLayoutEffect(() => {
@@ -18,6 +19,10 @@ export default function Modal({ title, children, onDismiss, busy = false }: Prop
     dialog?.showModal()
     return () => dialog?.close()
   }, [])
+
+  useLayoutEffect(() => {
+    headingRef.current?.focus()
+  }, [title])
 
   return (
     <dialog
@@ -30,7 +35,7 @@ export default function Modal({ title, children, onDismiss, busy = false }: Prop
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-line bg-white text-ink shadow-xl backdrop:bg-ink/55"
     >
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
-        <h2 id={titleId} className="text-xl font-semibold tracking-tight">{title}</h2>
+        <h2 ref={headingRef} id={titleId} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none">{title}</h2>
         <button
           type="button"
           className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-slate-100 disabled:opacity-50"

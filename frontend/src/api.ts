@@ -63,7 +63,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  health: (signal: AbortSignal) => request<{ status: 'ok' }>('/health', { signal }),
+  health: (signal: AbortSignal) => request<{ status: 'ok' }>('/health', {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(5_000)]),
+  }),
   customers: (signal: AbortSignal) => request<Customer[]>('/customers', { signal }),
   recipients: (customerId: number, signal: AbortSignal) =>
     request<Recipient[]>(`/customers/${customerId}/recipients`, { signal }),

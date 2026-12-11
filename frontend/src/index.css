@@ -15,6 +15,10 @@
     @apply min-w-0 bg-canvas text-ink antialiased;
   }
 
+  body:has(dialog[open]) {
+    @apply overflow-hidden;
+  }
+
   button:not(:disabled), select:not(:disabled) {
     @apply cursor-pointer;
   }
@@ -26,7 +30,7 @@
 
 @layer components {
   .field {
-    @apply h-10 w-full rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink disabled:bg-slate-50 disabled:text-muted;
+    @apply h-11 w-full rounded-lg border border-line bg-white px-3 text-base font-medium text-ink enabled:hover:border-muted/40 disabled:bg-slate-50 disabled:text-muted sm:text-sm;
   }
 
   .button {

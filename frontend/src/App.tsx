@@ -49,7 +49,7 @@ export default function App() {
 
   return (
     <>
-      <header className="border-b-4 border-bright bg-ink text-white">
+      <header className="border-b-2 border-bright bg-ink text-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
           <div className="flex items-center gap-3 text-lg font-semibold tracking-tight">
             <span className="grid size-9 place-items-center rounded-lg bg-bright text-ink">
@@ -61,15 +61,15 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-11">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4 sm:mb-9">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Transfers</h1>
-            <p className="mt-2 text-sm text-muted">View and manage customer transfers.</p>
+            <p className="mt-2 text-sm text-muted">Review transfer history and send USD to customer recipients.</p>
           </div>
           <button
             type="button"
-            className="button button-primary"
+            className="button button-primary w-full sm:w-auto"
             disabled={!customer}
             onClick={() => setCreating(true)}
           >
@@ -88,10 +88,10 @@ export default function App() {
           </div>
         )}
 
-        <section aria-labelledby="history-heading" className="overflow-hidden rounded-xl border border-line bg-white">
+        <section aria-labelledby="history-heading" className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-5 sm:px-6">
-            <h2 id="history-heading" className="text-lg font-semibold">Transfer history</h2>
-            <div className="grid w-full gap-3 sm:flex sm:w-auto">
+            <h2 id="history-heading" tabIndex={-1} className="text-lg font-semibold">Transfer history</h2>
+            <div className="grid w-full gap-3 min-[420px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] sm:flex sm:w-auto">
               <label className="grid w-full gap-1.5 text-xs font-semibold text-muted sm:w-64">
                 Customer
                 <span className="relative">
@@ -143,7 +143,12 @@ export default function App() {
         <TransferDetails
           key={transferId}
           id={transferId}
-          onDismiss={() => setTransferId(null)}
+          onDismiss={() => {
+            setTransferId(null)
+            requestAnimationFrame(() => {
+              if (document.activeElement === document.body) document.getElementById('history-heading')?.focus()
+            })
+          }}
           onCancelled={(id) => setNotice(`Transfer #${id} cancelled.`)}
         />
       )}
