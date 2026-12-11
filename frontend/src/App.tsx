@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeftRight, ChevronDown, Users } from 'lucide-react'
+import { ArrowLeftRight, ChevronDown, ListFilter, Users } from 'lucide-react'
 import { useState } from 'react'
-import { api } from './api'
+import { api, statusLabels, transferStatuses } from './api'
+import type { TransferStatus } from './api'
 import { customersQuery } from './queries'
+import TransferList from './TransferList'
 
 function ApiStatus() {
   const health = useQuery({
@@ -29,6 +31,7 @@ function ApiStatus() {
 export default function App() {
   const customers = useQuery(customersQuery)
   const [customerId, setCustomerId] = useState(0)
+  const [status, setStatus] = useState<TransferStatus | ''>('')
   const customer = customers.data?.find(({ id }) => id === customerId) ?? customers.data?.[0]
 
   return (
@@ -56,24 +59,42 @@ export default function App() {
         <section aria-labelledby="history-heading" className="overflow-hidden rounded-xl border border-line bg-white">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-5 sm:px-6">
             <h2 id="history-heading" className="text-lg font-semibold">Transfer history</h2>
-            <label className="grid w-full gap-1.5 text-xs font-semibold text-muted sm:w-64">
-              Customer
-              <span className="relative">
-                <Users size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2" />
-                <select
-                  className="field appearance-none pr-9 pl-9"
-                  value={customer?.id ?? ''}
-                  onChange={(event) => setCustomerId(Number(event.target.value))}
-                  disabled={!customers.data?.length}
-                >
-                  {!customers.data?.length && (
-                    <option value="">{customers.isPending ? 'Loading customers…' : 'No customers available'}</option>
-                  )}
-                  {customers.data?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                </select>
-                <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
-              </span>
-            </label>
+            <div className="grid w-full gap-3 sm:flex sm:w-auto">
+              <label className="grid w-full gap-1.5 text-xs font-semibold text-muted sm:w-64">
+                Customer
+                <span className="relative">
+                  <Users size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2" />
+                  <select
+                    className="field appearance-none pr-9 pl-9"
+                    value={customer?.id ?? ''}
+                    onChange={(event) => setCustomerId(Number(event.target.value))}
+                    disabled={!customers.data?.length}
+                  >
+                    {!customers.data?.length && (
+                      <option value="">{customers.isPending ? 'Loading customers…' : 'No customers available'}</option>
+                    )}
+                    {customers.data?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                  </select>
+                  <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+                </span>
+              </label>
+              <label className="grid w-full gap-1.5 text-xs font-semibold text-muted sm:w-40">
+                Status
+                <span className="relative">
+                  <ListFilter size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2" />
+                  <select
+                    className="field appearance-none pr-9 pl-9"
+                    value={status}
+                    onChange={(event) => setStatus(event.target.value as TransferStatus | '')}
+                    disabled={!customer}
+                  >
+                    <option value="">All statuses</option>
+                    {transferStatuses.map((value) => <option key={value} value={value}>{statusLabels[value]}</option>)}
+                  </select>
+                  <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+                </span>
+              </label>
+            </div>
           </div>
           {customers.isError && (
             <div role="alert" className="p-6 text-sm text-red-800">
@@ -81,6 +102,9 @@ export default function App() {
               <button type="button" className="font-semibold underline" onClick={() => void customers.refetch()}>Retry</button>
             </div>
           )}
+          {customer && <TransferList customerId={customer.id} status={status} />}
+          {customers.isPending && <p role="status" className="p-8 text-center text-sm text-muted">Loading customers…</p>}
+          {customers.isSuccess && !customer && <p role="status" className="p-8 text-center text-sm text-muted">No customers found.</p>}
         </section>
       </main>
     </>

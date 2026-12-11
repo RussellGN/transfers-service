@@ -1,0 +1,74 @@
+import { useQuery } from '@tanstack/react-query'
+import { Inbox } from 'lucide-react'
+import type { TransferStatus } from './api'
+import { formatDate, formatUsd } from './format'
+import { recipientsQuery, transfersQuery } from './queries'
+import StatusBadge from './StatusBadge'
+
+type Props = {
+  customerId: number
+  status: TransferStatus | ''
+}
+
+export default function TransferList({ customerId, status }: Props) {
+  const transfers = useQuery(transfersQuery(customerId, status))
+  const recipients = useQuery(recipientsQuery(customerId))
+  const recipientNames = new Map(recipients.data?.map(({ id, name }) => [id, name]))
+
+  if (transfers.isPending) {
+    return <p className="p-8 text-center text-sm text-muted" role="status">Loading transfers…</p>
+  }
+
+  if (transfers.isError) {
+    return (
+      <div role="alert" className="p-6 text-sm text-red-800">
+        Could not load transfers. {transfers.error.message}{' '}
+        <button type="button" className="font-semibold underline" onClick={() => void transfers.refetch()}>Retry</button>
+      </div>
+    )
+  }
+
+  if (!transfers.data.length) {
+    return (
+      <div role="status" className="grid justify-items-center gap-2 px-5 py-12 text-center">
+        <Inbox size={24} aria-hidden="true" className="mb-1 text-muted" />
+        <p className="font-semibold">No transfers found</p>
+        <p className="text-sm text-muted">{status ? 'Choose another status to see more transfers.' : 'This customer has no transfers yet.'}</p>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <div className="overflow-x-auto" role="region" aria-label="Transfers table" tabIndex={0}>
+        <table className="w-full min-w-160 border-collapse text-left text-sm">
+          <thead className="border-b border-line bg-slate-50 text-xs font-semibold text-muted">
+            <tr>
+              <th scope="col" className="px-5 py-3 sm:px-6">Transfer</th>
+              <th scope="col" className="px-4 py-3">Recipient</th>
+              <th scope="col" className="px-4 py-3 text-right">Amount (USD)</th>
+              <th scope="col" className="px-4 py-3">Status</th>
+              <th scope="col" className="px-4 py-3">Created</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {transfers.data.map((transfer) => (
+              <tr key={transfer.id} className="hover:bg-mint/40">
+                <td className="px-5 py-4 font-semibold tabular-nums sm:px-6">#{transfer.id}</td>
+                <td className="px-4 py-4">{recipientNames.get(transfer.recipientId) ?? `Recipient #${transfer.recipientId}`}</td>
+                <td className="px-4 py-4 text-right font-medium tabular-nums">{formatUsd(transfer.amount)}</td>
+                <td className="px-4 py-4"><StatusBadge status={transfer.status} /></td>
+                <td className="whitespace-nowrap px-4 py-4 text-muted">
+                  <time dateTime={transfer.createdAt}>{formatDate(transfer.createdAt)}</time>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="border-t border-line px-5 py-3 text-xs text-muted sm:px-6" role="status">
+        {transfers.data.length} {transfers.data.length === 1 ? 'transfer' : 'transfers'}
+      </p>
+    </>
+  )
+}

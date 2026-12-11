@@ -1,6 +1,13 @@
 export const transferStatuses = ['PENDING', 'PAID', 'FAILED', 'CANCELLED'] as const
 export type TransferStatus = (typeof transferStatuses)[number]
 
+export const statusLabels: Record<TransferStatus, string> = {
+  PENDING: 'Pending',
+  PAID: 'Paid',
+  FAILED: 'Failed',
+  CANCELLED: 'Cancelled',
+}
+
 export type Customer = {
   id: number
   name: string
