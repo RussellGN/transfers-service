@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeftRight, ChevronDown, ListFilter, Users } from 'lucide-react'
+import { ArrowLeftRight, CheckCircle2, ChevronDown, ListFilter, Plus, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { api, statusLabels, transferStatuses } from './api'
-import type { TransferStatus } from './api'
+import type { Transfer, TransferStatus } from './api'
+import CreateTransfer from './CreateTransfer'
+import { formatUsd } from './format'
 import { customersQuery } from './queries'
 import TransferList from './TransferList'
 
@@ -32,7 +34,16 @@ export default function App() {
   const customers = useQuery(customersQuery)
   const [customerId, setCustomerId] = useState(0)
   const [status, setStatus] = useState<TransferStatus | ''>('')
+  const [creating, setCreating] = useState(false)
+  const [notice, setNotice] = useState('')
   const customer = customers.data?.find(({ id }) => id === customerId) ?? customers.data?.[0]
+
+  function handleCreated(transfer: Transfer) {
+    setCreating(false)
+    setCustomerId(transfer.customerId)
+    setStatus('')
+    setNotice(`Transfer #${transfer.id} created. Total to pay is ${formatUsd(transfer.total)} USD.`)
+  }
 
   return (
     <>
@@ -54,7 +65,26 @@ export default function App() {
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Transfers</h1>
             <p className="mt-2 text-sm text-muted">View and manage customer transfers.</p>
           </div>
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={!customer}
+            onClick={() => setCreating(true)}
+          >
+            <Plus size={18} aria-hidden="true" />
+            New transfer
+          </button>
         </div>
+
+        {notice && (
+          <div className="mb-5 flex items-center gap-3 rounded-lg border border-accent/20 bg-mint px-4 py-3 text-sm">
+            <CheckCircle2 size={18} aria-hidden="true" className="shrink-0 text-accent" />
+            <p role="status" className="flex-1">{notice}</p>
+            <button type="button" aria-label="Dismiss message" className="rounded p-1 hover:bg-accent/10" onClick={() => setNotice('')}>
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
         <section aria-labelledby="history-heading" className="overflow-hidden rounded-xl border border-line bg-white">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-5 sm:px-6">
@@ -107,6 +137,14 @@ export default function App() {
           {customers.isSuccess && !customer && <p role="status" className="p-8 text-center text-sm text-muted">No customers found.</p>}
         </section>
       </main>
+      {creating && customer && customers.data && (
+        <CreateTransfer
+          customers={customers.data}
+          initialCustomerId={customer.id}
+          onDismiss={() => setCreating(false)}
+          onCreated={handleCreated}
+        />
+      )}
     </>
   )
 }
