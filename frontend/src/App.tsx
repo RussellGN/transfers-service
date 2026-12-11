@@ -6,6 +6,7 @@ import type { Transfer, TransferStatus } from './api'
 import CreateTransfer from './CreateTransfer'
 import { formatUsd } from './format'
 import { customersQuery } from './queries'
+import TransferDetails from './TransferDetails'
 import TransferList from './TransferList'
 
 function ApiStatus() {
@@ -35,6 +36,7 @@ export default function App() {
   const [customerId, setCustomerId] = useState(0)
   const [status, setStatus] = useState<TransferStatus | ''>('')
   const [creating, setCreating] = useState(false)
+  const [transferId, setTransferId] = useState<number | null>(null)
   const [notice, setNotice] = useState('')
   const customer = customers.data?.find(({ id }) => id === customerId) ?? customers.data?.[0]
 
@@ -132,11 +134,19 @@ export default function App() {
               <button type="button" className="font-semibold underline" onClick={() => void customers.refetch()}>Retry</button>
             </div>
           )}
-          {customer && <TransferList customerId={customer.id} status={status} />}
+          {customer && <TransferList customerId={customer.id} status={status} onOpen={setTransferId} />}
           {customers.isPending && <p role="status" className="p-8 text-center text-sm text-muted">Loading customers…</p>}
           {customers.isSuccess && !customer && <p role="status" className="p-8 text-center text-sm text-muted">No customers found.</p>}
         </section>
       </main>
+      {transferId !== null && (
+        <TransferDetails
+          key={transferId}
+          id={transferId}
+          onDismiss={() => setTransferId(null)}
+          onCancelled={(id) => setNotice(`Transfer #${id} cancelled.`)}
+        />
+      )}
       {creating && customer && customers.data && (
         <CreateTransfer
           customers={customers.data}

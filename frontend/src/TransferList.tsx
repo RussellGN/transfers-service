@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Inbox } from 'lucide-react'
+import { ArrowUpRight, Inbox } from 'lucide-react'
 import type { TransferStatus } from './api'
 import { formatDate, formatUsd } from './format'
 import { recipientsQuery, transfersQuery } from './queries'
@@ -8,9 +8,10 @@ import StatusBadge from './StatusBadge'
 type Props = {
   customerId: number
   status: TransferStatus | ''
+  onOpen: (id: number) => void
 }
 
-export default function TransferList({ customerId, status }: Props) {
+export default function TransferList({ customerId, status, onOpen }: Props) {
   const transfers = useQuery(transfersQuery(customerId, status))
   const recipients = useQuery(recipientsQuery(customerId))
   const recipientNames = new Map(recipients.data?.map(({ id, name }) => [id, name]))
@@ -54,7 +55,17 @@ export default function TransferList({ customerId, status }: Props) {
           <tbody className="divide-y divide-line">
             {transfers.data.map((transfer) => (
               <tr key={transfer.id} className="hover:bg-mint/40">
-                <td className="px-5 py-4 font-semibold tabular-nums sm:px-6">#{transfer.id}</td>
+                <td className="px-5 py-4 sm:px-6">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 rounded font-semibold text-accent tabular-nums hover:underline"
+                    onClick={() => onOpen(transfer.id)}
+                    aria-label={`View transfer #${transfer.id}`}
+                  >
+                    #{transfer.id}
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </button>
+                </td>
                 <td className="px-4 py-4">{recipientNames.get(transfer.recipientId) ?? `Recipient #${transfer.recipientId}`}</td>
                 <td className="px-4 py-4 text-right font-medium tabular-nums">{formatUsd(transfer.amount)}</td>
                 <td className="px-4 py-4"><StatusBadge status={transfer.status} /></td>
